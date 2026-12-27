@@ -4,9 +4,12 @@
 drop-in surface over the fat static archive — in-process IPFS node,
 Nostr, libp2p host and git, no daemon, no HTTP.
 
-Consumes the prebuilt fat static archive `libipfs.a` (release asset
-`libipfs_0.6.7_darwin_arm64.tar.gz`) **directly** from a Native AOT
-executable — no dylib, no daemon, no HTTP. All **54** exported
+Consumes the prebuilt fat static archive `libipfs.a` (release assets
+`libipfs_0.6.7_linux_arm64.tar.gz` and `libipfs_0.6.7_darwin_arm64.tar.gz`)
+**directly** from a Native AOT executable — no dylib, no daemon, no HTTP.
+The csproj picks the right archive and link line for the host (`linux-arm64`
+or `osx-arm64`) via `$([MSBuild]::IsOSPlatform(...))`; override with
+`-p:IpfsRid=...`. All **54** exported
 `ipfs_ffi_*` symbols are bound (`Native.cs`) and exercised by the suite.
 
 ## Productized API
@@ -51,17 +54,23 @@ Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
 
 1. `<DirectPInvoke Include="ipfs" />` — tells the AOT compiler these
    P/Invokes resolve at native link time.
-2. `<NativeLibrary Include="native/libipfs.a" />` — the archive itself.
-3. `<LinkerArg .../>` — transitive deps from `docs/EMBEDDING.md`'s macOS
-   link line: `-lpthread -lresolv -lm -lcurl -lz -lc++` +
-   `-framework SystemConfiguration -framework CoreFoundation`.
+2. `<NativeLibrary Include="native/libipfs.$(IpfsRid).a" />` — the archive
+   for the host RID (`native/libipfs.linux-arm64.a` /
+   `native/libipfs.osx-arm64.a`).
+3. `<LinkerArg .../>` — transitive deps from `docs/EMBEDDING.md`'s link
+   line: `-Wl,--no-as-needed -lpthread -lresolv -lm -lcurl -lz` plus the C++
+   runtime (`-lstdc++` on Linux, `-lc++` +
+   `-framework SystemConfiguration -framework CoreFoundation` on macOS).
+   `-Wl,--no-as-needed` is required on Linux: the shared deps sit before
+   `libipfs.a` on the AOT link line, so the default as-needed would drop them
+   and leave `libipfs.a`'s curl/z/C++ refs unresolved.
    BoringSSL is merged INTO the archive (verified: 1047 defined
    `EVP_/CRYPTO_/SSL_` symbols), so **no** `-lssl/-lcrypto`.
 
 ## Run
 
     dotnet publish -c Release
-    ./bin/Release/net11.0/osx-arm64/publish/Cipfs
+    ./bin/Release/net11.0/<rid>/publish/Cipfs   # rid = linux-arm64 | osx-arm64
 
 The runner prints per-check results and a final coverage matrix over all
 54 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership

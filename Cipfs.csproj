@@ -7,25 +7,49 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <RuntimeIdentifier>osx-arm64</RuntimeIdentifier>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- Pick the fat static archive + RID for the host platform.
+       linux-arm64 and osx-arm64 both ship a prebuilt libipfs (BoringSSL flavor,
+       54 ipfs_ffi_* symbols). Override with -p:IpfsRid=... if needed. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <IpfsRid>linux-arm64</IpfsRid>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <IpfsRid>osx-arm64</IpfsRid>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RuntimeIdentifier>$(IpfsRid)</RuntimeIdentifier>
+  </PropertyGroup>
+
   <ItemGroup>
-    <!-- 1) Tell the AOT compiler these P/Invokes resolve at link time. -->
+    <!-- 1) Tell the AOT compiler these P/Invokes resolve at native link time. -->
     <DirectPInvoke Include="ipfs" />
 
-    <!-- 2) The fat static archive (release asset libipfs_0.6.7_darwin_arm64). -->
-    <NativeLibrary Include="native/libipfs.a" />
+    <!-- 2) The fat static archive for this platform. -->
+    <NativeLibrary Include="native/libipfs.$(IpfsRid).a" />
 
-    <!-- 3) Transitive deps per docs/EMBEDDING.md macOS link line.
-         BoringSSL is merged INTO libipfs.a, so no -lssl/-lcrypto. -->
+    <!-- 3) Transitive deps (docs/EMBEDDING.md link line, minus the OS-only
+         frameworks). BoringSSL is merged INTO libipfs.a, so no -lssl/-lcrypto. -->
+    <!-- Force-include the shared deps: they sit before libipfs.a on the link
+         line, and the toolchain as-needed default would otherwise drop them
+         (nothing references them yet), leaving libipfs.a curl/z/C++ refs
+         unresolved. no-as-needed keeps them linked. -->
+    <LinkerArg Include="-Wl,--no-as-needed" />
     <LinkerArg Include="-lpthread" />
     <LinkerArg Include="-lresolv" />
     <LinkerArg Include="-lm" />
     <LinkerArg Include="-lcurl" />
     <LinkerArg Include="-lz" />
+  </ItemGroup>
+
+  <!-- C++ runtime for the merged BoringSSL: libstdc++ on Linux, libc++ on macOS. -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <LinkerArg Include="-lstdc++" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <LinkerArg Include="-lc++" />
     <LinkerArg Include="-framework" />
     <LinkerArg Include="SystemConfiguration" />
