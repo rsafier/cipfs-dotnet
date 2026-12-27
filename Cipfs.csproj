@@ -9,6 +9,19 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Packable as a class library too: consumers add a PackageReference
+         (or project reference) and get Node/Fleet/Nostr/Git/Libp2pHost plus
+         the fat native archive for their RID. The test-runner Exe stays the
+         default output; the packable surface is the library content. -->
+    <IsPackable>true</IsPackable>
+    <PackageId>Cipfs</PackageId>
+    <Version>0.6.7</Version>
+    <Authors>Richard J. Safier</Authors>
+    <Description>C# bindings for c-ipfs: in-process IPFS node, Nostr, libp2p host, git and a trusted-fleet (dark swarm + AES-GCM) layer over libipfs.a. Native AOT friendly.</Description>
+    <PackageTags>ipfs;libp2p;nostr;ipfs-fleet;ffi</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/rsafier/c-ipfs</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <!-- Pick the fat static archive + RID for the host platform.
@@ -23,6 +36,16 @@
   <PropertyGroup>
     <RuntimeIdentifier>$(IpfsRid)</RuntimeIdentifier>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <!-- Ship the fat archive per RID inside the package so a PackageReference
+         consumer links it without vendoring native/ themselves. -->
+    <None Include="native/libipfs.linux-arm64.a" Pack="true"
+          PackagePath="runtimes/linux-arm64/native/" Visible="false" />
+    <None Include="native/libipfs.osx-arm64.a" Pack="true"
+          PackagePath="runtimes/osx-arm64/native/" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- 1) Tell the AOT compiler these P/Invokes resolve at native link time. -->
