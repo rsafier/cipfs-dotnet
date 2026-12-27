@@ -24,6 +24,9 @@ public sealed unsafe class Node : IDisposable
 
     public ulong Handle => _handle;
 
+    /// <summary>The repo path this node was started on.</summary>
+    public string RepoPath => _repoPath;
+
     // --- factories -----------------------------------------------------------
 
     /// <summary>ipfs_ffi_init_repo — fresh repo at path (parents created).</summary>

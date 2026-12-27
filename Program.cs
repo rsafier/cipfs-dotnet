@@ -11,6 +11,7 @@ NodeTests.Run(t);
 HostServingTests.Run(t);
 GitTests.Run(t);
 ApiTests.Run(t);
+FleetTests.Run(t);
 
 t.Section("memory & diagnostics");
 t.Check(Native.StringsFreed > 0, "ipfs_ffi_free_string", $"{Native.StringsFreed} malloc'd strings freed");

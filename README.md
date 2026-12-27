@@ -51,6 +51,14 @@ string? rq = Nostr.RelayQuery(relay, filter, 10); // null on dial failure
 Git.Init("/tmp/r");
 using GitRepo repo = Git.Open("/tmp/r");          // Head = commit sha
 using Libp2pHost host = Libp2pHost.Create();
+
+// trusted fleet: dark swarm + encrypt-before-add + announce
+var fleet = FleetConfig.Load();                   // ~/.config/cipfs/fleet.json
+using Node dark = Fleet.OpenDark("~/fleetrepo", fleet);
+string secretCid = Fleet.PublishEncrypted(dark, File.ReadAllBytes("plan.pdf"), fleet);
+byte[] plan = Fleet.FetchDecrypted(dark, secretCid, fleet);
+Fleet.Announce(dark, secretCid, fleet, "quarterly plan");   // pubsub + nostr 30078
+
 Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
 ```
 
@@ -79,8 +87,8 @@ Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
 The runner prints per-check results and a final coverage matrix over all
 54 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
 ledger (`free_string` / `free_buffer` / `last_error` reads).
-Latest run: **119 pass / 0 fail / 0 skip, 54/54 symbols exercised**
-(+70 `free_string`, +7 `free_buffer`, +11 `last_error` reads).
+Latest run: **128 pass / 0 fail / 0 skip, 54/54 symbols exercised**
+(+71 `free_string`, +9 `free_buffer`, +11 `last_error` reads).
 
 ## Layout
 
@@ -102,6 +110,8 @@ Latest run: **119 pass / 0 fail / 0 skip, 54/54 symbols exercised**
 | `Tests/HostServingTests.cs` | Raw-binding host/serving/pubsub: HTTP API+gateway, wire gossipsub mesh on fixed ports 45111/45112 |
 | `Tests/GitTests.cs` | Raw-binding git: init/open/head/free, non-repo error path, anonymous https clone |
 | `Tests/ApiTests.cs` | **Productized-API smoke suite** (every facade round-trip + error contracts) |
+| `Fleet.cs` | Trusted-fleet layer: `FleetConfig` (AOT JSON), `Fleet.OpenDark` (dark swarm init/config surgery), AES-GCM `Encrypt`/`Decrypt`, `PublishEncrypted`/`FetchDecrypted`, `Announce` (gossipsub + nostr kind 30078) |
+| `Tests/FleetTests.cs` | Fleet checks: dark init config, AES envelope round-trip, ciphertext-on-disk + decrypted fetch, config Save/Load |
 
 ## Ownership rules
 
