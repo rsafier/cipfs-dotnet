@@ -301,4 +301,77 @@ public sealed unsafe class Node : IDisposable
         }
         return [trimmed];
     }
+
+
+    /// <summary>
+    /// Pins a CID into the repo (recursive). Accepts bare base58 CID or a
+    /// full /ipfs/&lt;cid&gt; path. 0 on success.
+    /// </summary>
+    public void PinAdd(string cid)
+    {
+        long rc = Native.ipfs_ffi_pin_add(_handle, cid);
+        if (rc != 0) throw new IpfsException("ipfs_ffi_pin_add", rc);
+    }
+
+    /// <summary>
+    /// Starts the node's built-in NIP-01 nostr relay. Requires Nostr.Relay
+    /// enabled in the repo config (Nostr.Relay.Enabled/Port in config file);
+    /// true when the listener is up.
+    /// </summary>
+    public bool NostrRelayStart() =>
+        Native.ipfs_ffi_nostr_relay_start(_handle) == 0;
+
+    /// <summary>
+    /// The node's observed addresses (Identify observedAddr), or an empty
+    /// list when none have been recorded yet.
+    /// </summary>
+    public IReadOnlyList<string> ObservedAddrs
+    {
+        get
+        {
+            IntPtr p = Native.ipfs_ffi_node_observed_addrs(_handle);
+            if (p == IntPtr.Zero)
+            {
+                Native.LastError(); // consume diagnostic
+                return Array.Empty<string>();
+            }
+            return Native.TakeString(p).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        }
+    }
+
+    /// <summary>Exports the repo's nostr event store to a CAR file. 0 ok.</summary>
+    public static bool NostrStoreExport(string repoPath, string outputCar) =>
+        Native.ipfs_ffi_nostr_store_export(repoPath, outputCar) == 0;
+
+    /// <summary>Imports a nostr store CAR into a repo. 0 ok.</summary>
+    public static bool NostrStoreImport(string repoPath, string carPath) =>
+        Native.ipfs_ffi_nostr_store_import(repoPath, carPath) == 0;
+
+    /// <summary>
+    /// Runs the nostr relay crawler offline (fetch_online=false) and returns
+    /// (stored, harvested) counts. relaysFile/shitlistFile may be null.
+    /// </summary>
+    public static (int Stored, int Total) NostrCrawl(string repoPath,
+        string? relaysFile = null, string? shitlistFile = null,
+        string[]? seeders = null, int workers = 2, long timeoutMs = 5000)
+    {
+        var (sp, spPin) = Native.PinCharPointerArray(seeders);
+        try
+        {
+            int ok = 0, total = 0;
+            long rc = Native.ipfs_ffi_nostr_crawl(
+                repoPath, relaysFile, shitlistFile, workers, timeoutMs, 0,
+                sp, ref ok, ref total);
+            if (rc != 0) throw new IpfsException("ipfs_ffi_nostr_crawl", rc);
+            return (ok, total);
+        }
+        finally { if (spPin.IsAllocated) spPin.Free(); }
+    }
+
+    /// <summary>
+    /// Loads a kubo-style AS map CSV (cidr,asn lines) into the repo and
+    /// exports it as an IPNS v2 raw asmap block. Returns the CID string.
+    /// </summary>
+    public static bool AsmapExport(string repoPath, string csvPath, string outputRaw) =>
+        Native.ipfs_ffi_asmap_export(repoPath, csvPath, outputRaw) == 0;
 }

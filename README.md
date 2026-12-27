@@ -13,7 +13,7 @@ Consumes the prebuilt fat static archive `libipfs.a` (release assets
 **directly** from a Native AOT executable — no dylib, no daemon, no HTTP.
 The csproj picks the right archive and link line for the host (`linux-arm64`
 or `osx-arm64`) via `$([MSBuild]::IsOSPlatform(...))`; override with
-`-p:IpfsRid=...`. All **54** exported
+`-p:IpfsRid=...`. All **61** exported
 `ipfs_ffi_*` symbols are bound (`Native.cs`) and exercised by the suite.
 
 ## Productized API
@@ -69,6 +69,15 @@ string secretCid = Fleet.PublishEncrypted(dark, File.ReadAllBytes("plan.pdf"), f
 byte[] plan = Fleet.FetchDecrypted(dark, secretCid, fleet);
 Fleet.Announce(dark, secretCid, fleet, "quarterly plan");   // pubsub + nostr 30078
 
+// Tier-2 surface (pin, nostr relay/store/crawl, asmap, observedAddrs)
+node.PinAdd("/ipfs/" + cid);                                   // pinset add
+bool relayUp = node.NostrRelayStart();                          // needs Nostr.Relay in config
+Node.NostrStoreExport(repoPath, "events.car");                  // store -> CAR
+Node.NostrStoreImport(repoPath2, "events.car");                 // CAR -> store
+var (stored, total) = Node.NostrCrawl(repoPath, workers: 4);    // relay harvest
+Node.AsmapExport(repoPath, "prefixes.csv", "swarm.raw");        // kubo asmap raw block
+IReadOnlyList<string> seen = node.ObservedAddrs;                // DCUtR observedAddr
+
 Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
 ```
 
@@ -95,16 +104,16 @@ Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
     ./bin/Release/net11.0/<rid>/publish/Cipfs   # rid = linux-arm64 | osx-arm64
 
 The runner prints per-check results and a final coverage matrix over all
-54 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
+61 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
 ledger (`free_string` / `free_buffer` / `last_error` reads).
-Latest run: **136 pass / 0 fail / 0 skip, 54/54 symbols exercised**
+Latest run: **150 pass / 0 fail / 0 skip, 61/61 symbols exercised**
 (+71 `free_string`, +9 `free_buffer`, +11 `last_error` reads).
 
 ## Layout
 
 | File | Role |
 |---|---|
-| `Native.cs` | All 54 `[LibraryImport]` bindings + `TakeString` / `TakeBuffer` / `LastError` ownership helpers |
+| `Native.cs` | All 61 `[LibraryImport]` bindings + `TakeString` / `TakeBuffer` / `LastError` ownership helpers |
 | `Node.cs` | **Public API**: node wrapper (identity, addresses, unixfs/block, commands, connect, serving, pubsub) |
 | `Subscription.cs` | Pubsub subscription wrapper (`Next(timeout)` → `Message?`) |
 | `NodeConfig.cs` | Typed embedder config + AOT source-gen JSON context |
@@ -122,6 +131,7 @@ Latest run: **136 pass / 0 fail / 0 skip, 54/54 symbols exercised**
 | `Tests/ApiTests.cs` | **Productized-API smoke suite** (every facade round-trip + error contracts) |
 | `Fleet.cs` | Trusted-fleet layer: `FleetConfig` (AOT JSON), `Fleet.OpenDark` (dark swarm init/config surgery), AES-GCM `Encrypt`/`Decrypt`, `PublishEncrypted`/`FetchDecrypted`, `Announce` (gossipsub + nostr kind 30078) |
 | `Tests/FleetTests.cs` | Fleet checks: dark init config, AES envelope round-trip, ciphertext-on-disk + decrypted fetch, config Save/Load |
+| `Tests/Tier2Tests.cs` | Tier-2 FFI: pin_add round-trip via `pin ls`, nostr relay start (disabled + enabled), store export/import CAR round-trip, relay crawl + asmap export, DCUtR observedAddrs |
 | `Watcher.cs` | Kubo-semantics directory watcher (recursive FSW + debounce, optional per-file CID store, kubo-shaped `{"Name","Hash","Size"}` events) |
 | `FolderSync.cs` | Folder sync: watch → unixfs add → pin → optional IPNS republish at the freshest tree |
 | `MeshTools.cs` | Mesh tooling: log-gossip pipe/read-back, connect / pubsub round-trip / add-cat latency |

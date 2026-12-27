@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Cipfs;
 
@@ -325,6 +326,96 @@ internal static unsafe partial class Native
     /// <summary>Copy a static const char* (version / last_error); never free.</summary>
     public static string TakeStaticString(IntPtr p) =>
         p == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUTF8(p) ?? string.Empty;
+
+
+    // --- Tier-2 surface (v0.6.7 batch 2) -------------------------------------
+
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_pin_add(ulong handle,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string cid_base58);
+
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_nostr_relay_start(ulong handle);
+
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_nostr_store_export(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string output_car);
+
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_nostr_store_import(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string car_path);
+
+    /// <summary>
+    /// Crawl relays for nostr events. seeders is a NULL-terminated char** (pass
+    /// IntPtr.Zero for none); out_ok/out_total are optional (null allowed).
+    /// </summary>
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_nostr_crawl(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? repo_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? relays_file,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? shitlist_file,
+        int workers, long timeout_ms, int fetch_online,
+        IntPtr seeders, ref int out_ok, ref int out_total);
+
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_asmap_export(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string csv_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? output_raw);
+
+    [LibraryImport(Lib)]
+    internal static partial IntPtr ipfs_ffi_node_observed_addrs(ulong handle);
+
+    /// <summary>
+    /// Marshal a string list to a NULL-terminated char** (IntPtr.Zero when
+    /// null/empty). The table is pinned by the caller-scoped GHandle inside
+    /// GCharTable; simpler: the table lives in a heap byte[] pinned for the
+    /// duration, returned with its pin.
+    /// </summary>
+    public static unsafe (IntPtr Pointer, GCHandle Pin) PinCharPointerArray(string[]? items)
+    {
+        if (items == null || items.Length == 0) return (IntPtr.Zero, default);
+        int n = items.Length + 1;
+        byte[][] strs = new byte[n][];
+        for (int i = 0; i < n; i++)
+        {
+            strs[i] = i < items.Length ? NullTerminated(items[i]) : new byte[1];
+        }
+        // pin each string, collect pointers, pin the pointer table
+        var pins = new GCHandle[n];
+        IntPtr[] table = new IntPtr[n];
+        try
+        {
+            for (int i = 0; i < n; i++)
+            {
+                pins[i] = GCHandle.Alloc(strs[i], GCHandleType.Pinned);
+                table[i] = pins[i].AddrOfPinnedObject();
+            }
+        }
+        catch
+        {
+            foreach (var p in pins) if (p.IsAllocated) p.Free();
+            throw;
+        }
+        byte[] raw = new byte[n * IntPtr.Size];
+        fixed (byte* rp = raw)
+        {
+            IntPtr* rp2 = (IntPtr*)rp;
+            for (int i = 0; i < n; i++) rp2[i] = table[i];
+        }
+        var tablePin = GCHandle.Alloc(raw, GCHandleType.Pinned);
+        return (tablePin.AddrOfPinnedObject(), tablePin);
+    }
+
+    private static byte[] NullTerminated(string s)
+    {
+        byte[] b = Encoding.UTF8.GetBytes(s);
+        byte[] term = new byte[b.Length + 1];
+        Array.Copy(b, term, b.Length);
+        return term;
+    }
 
     public static string LastError()
     {

@@ -17,6 +17,29 @@ public sealed class NodeConfig
     [JsonPropertyName("Addresses")]
     public AddressesConfig? Addresses { get; init; }
 
+    /// <summary>
+    /// Nostr relay server settings (Nostr.Relay.{Enabled,Port}). Spliced into
+    /// the generated repo config by the native config surgery; when set,
+    /// Node.NostrRelayStart() can bind the relay listener.
+    /// </summary>
+    [JsonPropertyName("Nostr")]
+    public NostrConfig? Nostr { get; init; }
+
+    public sealed class NostrConfig
+    {
+        [JsonPropertyName("Relay")]
+        public NostrRelayConfig? Relay { get; init; }
+    }
+
+    public sealed class NostrRelayConfig
+    {
+        [JsonPropertyName("Enabled")]
+        public bool? Enabled { get; init; }
+
+        [JsonPropertyName("Port")]
+        public int? Port { get; init; }
+    }
+
     public sealed class AddressesConfig
     {
         /// <summary>Swarm multiaddrs (array). Null → repo default config kept.</summary>

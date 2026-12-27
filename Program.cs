@@ -12,6 +12,7 @@ HostServingTests.Run(t);
 GitTests.Run(t);
 ApiTests.Run(t);
 FleetTests.Run(t);
+Tier2Tests.Run(t);
 
 // The watch/sync suite brings up its own dark repo node (offline; pin and
 // name publish are local ops, so no swarm is needed).
@@ -63,5 +64,9 @@ static class AllSymbols
         "ipfs_ffi_node_start_api", "ipfs_ffi_node_start_gateway", "ipfs_ffi_node_add_static",
         "ipfs_ffi_get_logs", "ipfs_ffi_bw_totals",
         "ipfs_ffi_run_command_on_node",
+        "ipfs_ffi_pin_add", "ipfs_ffi_nostr_relay_start",
+        "ipfs_ffi_nostr_store_export", "ipfs_ffi_nostr_store_import",
+        "ipfs_ffi_nostr_crawl", "ipfs_ffi_asmap_export",
+        "ipfs_ffi_node_observed_addrs",
     ];
 }
