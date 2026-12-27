@@ -33,11 +33,6 @@
 
     <!-- 3) Transitive deps (docs/EMBEDDING.md link line, minus the OS-only
          frameworks). BoringSSL is merged INTO libipfs.a, so no -lssl/-lcrypto. -->
-    <!-- Force-include the shared deps: they sit before libipfs.a on the link
-         line, and the toolchain as-needed default would otherwise drop them
-         (nothing references them yet), leaving libipfs.a curl/z/C++ refs
-         unresolved. no-as-needed keeps them linked. -->
-    <LinkerArg Include="-Wl,--no-as-needed" />
     <LinkerArg Include="-lpthread" />
     <LinkerArg Include="-lresolv" />
     <LinkerArg Include="-lm" />
@@ -45,8 +40,13 @@
     <LinkerArg Include="-lz" />
   </ItemGroup>
 
-  <!-- C++ runtime for the merged BoringSSL: libstdc++ on Linux, libc++ on macOS. -->
+  <!-- C++ runtime for the merged BoringSSL: libstdc++ on Linux, libc++ on macOS.
+       Linux also needs the no-as-needed flag: the shared deps sit before
+       libipfs.a on the link line and GNU ld's as-needed default would drop
+       them (nothing references them yet), leaving libipfs.a curl/z/C++ refs
+       unresolved. Apple's ld does not know the flag (and does not need it). -->
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <LinkerArg Include="-Wl,--no-as-needed" />
     <LinkerArg Include="-lstdc++" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
