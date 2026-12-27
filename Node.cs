@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Cipfs;
@@ -158,9 +159,34 @@ public sealed unsafe class Node : IDisposable
     public string RunCommand(params string[] argv)
     {
         if (argv.Length == 0) throw new ArgumentException("argv must not be empty", nameof(argv));
-        IntPtr r = Native.ipfs_ffi_run_command_on_node(_repoPath, _handle, argv.Length, argv);
-        if (r == IntPtr.Zero) throw new IpfsException("ipfs_ffi_run_command_on_node", -1);
-        return Native.TakeString(r);
+        // C wants a NULL-terminated char** of NUL-terminated UTF-8; pinning the
+        // managed strings directly would pin UTF-16, so build UTF-8 byte arrays.
+        IntPtr[] ptrs = new IntPtr[argv.Length + 1];
+        GCHandle[] pins = new GCHandle[argv.Length];
+        try
+        {
+            for (int i = 0; i < argv.Length; i++)
+            {
+                byte[] u8 = System.Text.Encoding.UTF8.GetBytes(argv[i] + "\0");
+                pins[i] = GCHandle.Alloc(u8, GCHandleType.Pinned);
+                ptrs[i] = pins[i].AddrOfPinnedObject();
+            }
+            ptrs[argv.Length] = IntPtr.Zero;   // NULL terminator c-ipfs expects
+            IntPtr arr = System.Runtime.InteropServices.Marshal.AllocHGlobal(IntPtr.Size * ptrs.Length);
+            try
+            {
+                for (int i = 0; i < ptrs.Length; i++)
+                    System.Runtime.InteropServices.Marshal.WriteIntPtr(arr, i * IntPtr.Size, ptrs[i]);
+                IntPtr r = Native.ipfs_ffi_run_command_on_node(_repoPath, _handle, argv.Length, arr);
+                if (r == IntPtr.Zero) throw new IpfsException("ipfs_ffi_run_command_on_node", -1);
+                return Native.TakeString(r);
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(arr); }
+        }
+        finally
+        {
+            foreach (var pin in pins) if (pin.IsAllocated) pin.Free();
+        }
     }
 
     /// <summary>Dials a peer. Include /p2p/&lt;peerid&gt; for the v2 fast path.</summary>

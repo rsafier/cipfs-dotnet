@@ -13,6 +13,19 @@ GitTests.Run(t);
 ApiTests.Run(t);
 FleetTests.Run(t);
 
+// The watch/sync suite brings up its own dark repo node (offline; pin and
+// name publish are local ops, so no swarm is needed).
+{
+    string watchRepo = Path.Combine(Path.GetTempPath(), "cipfs-watchrepo-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        Node.InitRepo(watchRepo);
+        using Node watchNode = Node.Start(watchRepo, online: false);
+        WatchSyncTests.Run(t, watchNode);
+    }
+    finally { try { Directory.Delete(watchRepo, recursive: true); } catch { } }
+}
+
 t.Section("memory & diagnostics");
 t.Check(Native.StringsFreed > 0, "ipfs_ffi_free_string", $"{Native.StringsFreed} malloc'd strings freed");
 t.Check(Native.BuffersFreed > 0, "ipfs_ffi_free_buffer", $"{Native.BuffersFreed} binary buffers freed");

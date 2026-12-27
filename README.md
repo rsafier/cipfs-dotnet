@@ -52,6 +52,16 @@ Git.Init("/tmp/r");
 using GitRepo repo = Git.Open("/tmp/r");          // Head = commit sha
 using Libp2pHost host = Libp2pHost.Create();
 
+// watch a folder, store changes, keep its IPNS name fresh
+using var sync = new FolderSync(node, ipnsName: peerId);
+sync.OnEvent += ev => Console.WriteLine(ev.ToKuboJson());   // {"Name","Hash","Size"}
+sync.Sync("~/notes");
+
+// mesh tooling over the wire
+int lines = MeshTools.LogGossip(node, "logs", File.ReadLines("app.log"));
+long? rt = MeshTools.PubsubRoundTrip(node, "ping", "hi"u8.ToArray(), TimeSpan.FromSeconds(5));
+var (addMs, catMs) = MeshTools.AddCatLatency(node, File.ReadAllBytes("blob.bin"));
+
 // trusted fleet: dark swarm + encrypt-before-add + announce
 var fleet = FleetConfig.Load();                   // ~/.config/cipfs/fleet.json
 using Node dark = Fleet.OpenDark("~/fleetrepo", fleet);
@@ -87,7 +97,7 @@ Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
 The runner prints per-check results and a final coverage matrix over all
 54 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
 ledger (`free_string` / `free_buffer` / `last_error` reads).
-Latest run: **128 pass / 0 fail / 0 skip, 54/54 symbols exercised**
+Latest run: **136 pass / 0 fail / 0 skip, 54/54 symbols exercised**
 (+71 `free_string`, +9 `free_buffer`, +11 `last_error` reads).
 
 ## Layout
@@ -112,6 +122,10 @@ Latest run: **128 pass / 0 fail / 0 skip, 54/54 symbols exercised**
 | `Tests/ApiTests.cs` | **Productized-API smoke suite** (every facade round-trip + error contracts) |
 | `Fleet.cs` | Trusted-fleet layer: `FleetConfig` (AOT JSON), `Fleet.OpenDark` (dark swarm init/config surgery), AES-GCM `Encrypt`/`Decrypt`, `PublishEncrypted`/`FetchDecrypted`, `Announce` (gossipsub + nostr kind 30078) |
 | `Tests/FleetTests.cs` | Fleet checks: dark init config, AES envelope round-trip, ciphertext-on-disk + decrypted fetch, config Save/Load |
+| `Watcher.cs` | Kubo-semantics directory watcher (recursive FSW + debounce, optional per-file CID store, kubo-shaped `{"Name","Hash","Size"}` events) |
+| `FolderSync.cs` | Folder sync: watch → unixfs add → pin → optional IPNS republish at the freshest tree |
+| `MeshTools.cs` | Mesh tooling: log-gossip pipe/read-back, connect / pubsub round-trip / add-cat latency |
+| `Tests/WatchSyncTests.cs` | Watcher events + stored CIDs, FolderSync pin round-trip, mesh latency helpers |
 
 ## Ownership rules
 

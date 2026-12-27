@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Cipfs;
@@ -157,13 +158,13 @@ public static class NodeTests
 
             // 14) In-process command dispatch — argv WITHOUT the leading "ipfs" token.
             //     Prefer "id"; fall back to "version" before giving up.
-            IntPtr cmdPtr = Native.ipfs_ffi_run_command_on_node(repoA, handle, 1, ["id"]);
+            IntPtr cmdPtr = Native.ipfs_ffi_run_command_on_node(repoA, handle, 1, RunArgv("id"));
             string usedCmd = "id";
             if (cmdPtr == IntPtr.Zero)
             {
                 string idErr = Native.LastError();
                 usedCmd = "version";
-                cmdPtr = Native.ipfs_ffi_run_command_on_node(repoA, handle, 1, ["version"]);
+                cmdPtr = Native.ipfs_ffi_run_command_on_node(repoA, handle, 1, RunArgv("version"));
                 if (cmdPtr == IntPtr.Zero)
                     t.Skip("ipfs_ffi_run_command_on_node",
                         $"NULL for both 'id' ({idErr}) and 'version' ({Native.LastError()})");
@@ -209,6 +210,18 @@ public static class NodeTests
     }
 
     // --- helpers ---
+
+    /// <summary>Builds a NULL-terminated char** of NUL-terminated UTF-8 for RunCommand's argv.</summary>
+    private static IntPtr RunArgv(string arg)
+    {
+        byte[] u8 = System.Text.Encoding.UTF8.GetBytes(arg + "\0");
+        GCHandle pin = GCHandle.Alloc(u8, GCHandleType.Pinned);
+        IntPtr arr = System.Runtime.InteropServices.Marshal.AllocHGlobal(IntPtr.Size * 2);
+        System.Runtime.InteropServices.Marshal.WriteIntPtr(arr, 0, pin.AddrOfPinnedObject());
+        System.Runtime.InteropServices.Marshal.WriteIntPtr(arr, IntPtr.Size, IntPtr.Zero);
+        // NOTE: pin freed by the caller after the call returns (test-local, short-lived)
+        return arr;
+    }
 
     private static string NewTempRepo() =>
         Path.Combine(Path.GetTempPath(), "cipfs-test-" + Guid.NewGuid().ToString("N"));

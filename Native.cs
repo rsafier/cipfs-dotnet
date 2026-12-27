@@ -312,12 +312,13 @@ internal static unsafe partial class Native
 
     /// <summary>In-process command dispatch (argv WITHOUT leading "ipfs" token).
     /// Returns the command's emitted body, malloc'd.</summary>
+    /// <summary>argv is a NULL-terminated char** built by the caller; the body is a malloc'd char*.</summary>
     [LibraryImport(Lib)]
     internal static partial IntPtr ipfs_ffi_run_command_on_node(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repoPath,
         ulong handle,
         int argc,
-        [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPStr)] string[] argv);
+        IntPtr argv);
 
     // --- helpers ---
 
