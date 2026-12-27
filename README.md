@@ -1,0 +1,129 @@
+# Cipfs — C# Native AOT bindings for c-ipfs
+
+`Cipfs` (NuGet-id clean) is the C# counterpart of [c-ipfs]: a tiny
+drop-in surface over the fat static archive — in-process IPFS node,
+Nostr, libp2p host and git, no daemon, no HTTP.
+
+Consumes the prebuilt fat static archive `libipfs.a` (release asset
+`libipfs_0.6.7_darwin_arm64.tar.gz`) **directly** from a Native AOT
+executable — no dylib, no daemon, no HTTP. All **54** exported
+`ipfs_ffi_*` symbols are bound (`Native.cs`) and exercised by the suite.
+
+## Productized API
+
+Use the friendly surface; `Native.cs` stays the internal P/Invoke layer.
+Failed calls throw `IpfsException` (symbol + rc + native `last_error`).
+
+```csharp
+using Cipfs;
+
+// repo + node (typed config; Swarm is an array; [] bootstraps skip DNS)
+Node.InitRepoWithConfig("~/myrepo", new NodeConfig
+{
+    Addresses = new() { Swarm = ["/ip4/127.0.0.1/tcp/0"], Api = "/ip4/127.0.0.1/tcp/0" },
+});
+using Node node = Node.Start("~/myrepo", online: true);
+
+string peerId   = node.PeerId;                    // 12D3KooW…
+NodeIdentity id = node.Identity;                  // parsed {"id","public_key"}
+string cid      = node.AddUnixfs(File.ReadAllBytes("photo.bin"));
+byte[]  data    = node.CatUnixfs(cid);            // round-trips exactly
+string body     = node.RunCommand("id");          // argv WITHOUT leading "ipfs"
+string apiAddr  = node.StartApi();                // bound multiaddr string
+
+// pubsub (local subscribers hear their own publishes, kubo semantics)
+using Subscription sub = node.Subscribe("updates");
+node.Publish("updates", "hello"u8.ToArray());
+Message? msg = sub.Next(TimeSpan.FromSeconds(5));   // null on timeout
+
+// nostr / git / standalone host / diagnostics
+string sk  = Nostr.GenerateKey();                 // 64-hex secp256k1
+string ev  = Nostr.SignEvent(sk, "hello", 1);
+bool  ok   = Nostr.VerifyEvent(ev);               // false on tamper/garbage
+string? rq = Nostr.RelayQuery(relay, filter, 10); // null on dial failure
+Git.Init("/tmp/r");
+using GitRepo repo = Git.Open("/tmp/r");          // Head = commit sha
+using Libp2pHost host = Libp2pHost.Create();
+Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
+```
+
+## The trio (Cipfs.csproj)
+
+1. `<DirectPInvoke Include="ipfs" />` — tells the AOT compiler these
+   P/Invokes resolve at native link time.
+2. `<NativeLibrary Include="native/libipfs.a" />` — the archive itself.
+3. `<LinkerArg .../>` — transitive deps from `docs/EMBEDDING.md`'s macOS
+   link line: `-lpthread -lresolv -lm -lcurl -lz -lc++` +
+   `-framework SystemConfiguration -framework CoreFoundation`.
+   BoringSSL is merged INTO the archive (verified: 1047 defined
+   `EVP_/CRYPTO_/SSL_` symbols), so **no** `-lssl/-lcrypto`.
+
+## Run
+
+    dotnet publish -c Release
+    ./bin/Release/net11.0/osx-arm64/publish/Cipfs
+
+The runner prints per-check results and a final coverage matrix over all
+54 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
+ledger (`free_string` / `free_buffer` / `last_error` reads).
+Latest run: **119 pass / 0 fail / 0 skip, 54/54 symbols exercised**
+(+70 `free_string`, +7 `free_buffer`, +11 `last_error` reads).
+
+## Layout
+
+| File | Role |
+|---|---|
+| `Native.cs` | All 54 `[LibraryImport]` bindings + `TakeString` / `TakeBuffer` / `LastError` ownership helpers |
+| `Node.cs` | **Public API**: node wrapper (identity, addresses, unixfs/block, commands, connect, serving, pubsub) |
+| `Subscription.cs` | Pubsub subscription wrapper (`Next(timeout)` → `Message?`) |
+| `NodeConfig.cs` | Typed embedder config + AOT source-gen JSON context |
+| `Nostr.cs` | Nostr facade (keys, sign/verify, notes+tags, DMs, gift-wrap, relay) |
+| `Git.cs` | Git facade + `GitRepo` handle (Head, dispose) |
+| `Libp2pHost.cs` | Standalone libp2p host wrapper |
+| `Diag.cs` | Version / last_error / `bw_totals` / log drain |
+| `IpfsException.cs` | Failure type carrying symbol + rc + last_error |
+| `TestRunner.cs` | Section/Check/Skip framework + coverage matrix |
+| `Program.cs` | Orchestrator + `AllSymbols` (nm-verified against ffi.h v0.6.7) |
+| `Tests/NostrTests.cs` | Raw-binding nostr: sign/verify (+ tamper negative), DMs, gift-wrap, live relay publish/REQ |
+| `Tests/NodeTests.cs` | Raw-binding repo/node: 3× init variants, offline lifecycle, unixfs+block, progress cb, commands, logs |
+| `Tests/HostServingTests.cs` | Raw-binding host/serving/pubsub: HTTP API+gateway, wire gossipsub mesh on fixed ports 45111/45112 |
+| `Tests/GitTests.cs` | Raw-binding git: init/open/head/free, non-repo error path, anonymous https clone |
+| `Tests/ApiTests.cs` | **Productized-API smoke suite** (every facade round-trip + error contracts) |
+
+## Ownership rules
+
+- **Static** `const char*` (`version`, `last_error`): take as `IntPtr` +
+  `Marshal.PtrToStringUTF8`; **never free** (the `LPUTF8Str` return
+  marshaller `free()`s, which aborts on string literals).
+- **Malloc'd** `char*` (everything else): `Native.TakeString` →
+  `ipfs_ffi_free_string`.
+- **Binary** `uint8_t**` (`unixfs_cat`, `block_get`, `pubsub_next`):
+  `Native.TakeBuffer` → `ipfs_ffi_free_buffer`.
+
+## Gotchas proven the hard way
+
+- **`LPUTF8Str` on `const char*` returns aborts** — free-on-a-literal →
+  SIGABRT. Hence the `IntPtr` + copy pattern above.
+- **`event_verify` recomputes the id** (`ipfs_nostr_event_commit` sha256s
+  the canonical serialization and overwrites `ev->id`), so tampering the
+  `"id"` field is ignored — tamper `created_at` to break the signature.
+- **`bound_swarm_port` is never assigned** in the library: the `/tcp/0` →
+  ephemeral substitution in `node_listening_addrs` is dead code. Wire
+  meshes need **fixed** swarm ports (harness uses 45111/45112).
+- **`init_repo_with_config`**: `Addresses.Swarm` must be an **array**;
+  `node_add_static` must be registered **before** `node_start_gateway`
+  (the listener snapshots staticDirs when built).
+- **NIP-04 decrypt peer = sender's *public* key** (passing the sender's
+  secret key silently fails the ECDH).
+- **`node_id` returns JSON** `{"id":…,"public_key":…}`; `git_repo_head`
+  returns the commit sha via spawned `git rev-parse HEAD`; `git_open`
+  validates nothing — a non-repo path still yields a handle and the
+  failure surfaces at `head`.
+- **`run_command_on_node` argv carries the command WITHOUT the leading
+  `"ipfs"` token**; `repo_path` is ignored.
+- **Relay dials are transient**: damus 503'd a ws upgrade once, then
+  accepted; the REQ dial failed once and needed retries.
+- **stdout pollution is real**: node init prints through buffered C
+  stdio and can surface *after* all .NET output at exit.
+- `ld` warns the archive was built for macOS 26 vs the SDK's 14.0
+  deployment target — cosmetic on a 26 machine.
