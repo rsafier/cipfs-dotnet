@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/cipfs-logo-512.png" alt="Cipfs — the letter C formed by glowing hexagonal mesh nodes" width="160" />
+</p>
+
 # Cipfs — C# Native AOT bindings for c-ipfs
 
 `Cipfs` (NuGet-id clean) is the C# counterpart of [c-ipfs]: a tiny
