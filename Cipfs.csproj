@@ -15,7 +15,7 @@
          default output; the packable surface is the library content. -->
     <IsPackable>true</IsPackable>
     <PackageId>Cipfs</PackageId>
-    <Version>0.6.10</Version>
+    <Version>0.6.11</Version>
     <Authors>Richard J. Safier</Authors>
     <Description>C# bindings for c-ipfs: in-process IPFS node, Nostr, libp2p host, git and a trusted-fleet (dark swarm + AES-GCM) layer over libipfs.a. Native AOT friendly.</Description>
     <PackageTags>ipfs;libp2p;nostr;ipfs-fleet;ffi</PackageTags>
@@ -48,9 +48,8 @@
           PackagePath="runtimes/osx-arm64/native/" Visible="false" />
     <!-- Shared lib too, so a NON-AOT consumer (framework-dependent build /
          tests) can resolve "ipfs" at runtime; the .a is for the AOT link. -->
-    <None Include="native/libipfs.linux-arm64.so" Pack="true"
-          PackagePath="runtimes/linux-arm64/native/" Visible="false"
-          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="native/libipfs.so" Pack="true"
+          PackagePath="runtimes/linux-arm64/native/" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>
