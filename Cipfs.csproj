@@ -15,7 +15,7 @@
          default output; the packable surface is the library content. -->
     <IsPackable>true</IsPackable>
     <PackageId>Cipfs</PackageId>
-    <Version>0.6.11</Version>
+    <Version>0.6.12</Version>
     <Authors>Richard J. Safier</Authors>
     <Description>C# bindings for c-ipfs: in-process IPFS node, Nostr, libp2p host, git and a trusted-fleet (dark swarm + AES-GCM) layer over libipfs.a. Native AOT friendly.</Description>
     <PackageTags>ipfs;libp2p;nostr;ipfs-fleet;ffi</PackageTags>
