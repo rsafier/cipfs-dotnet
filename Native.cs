@@ -368,6 +368,11 @@ public static unsafe partial class Native
     [LibraryImport(Lib)]
     public static partial IntPtr ipfs_ffi_node_observed_addrs(ulong handle);
 
+    /// <summary>The node's reserved circuit (relay) addresses, newline-joined and malloc'd;
+    /// NULL (with <see cref="ipfs_ffi_last_error"/>) when no reservation is active.</summary>
+    [LibraryImport(Lib)]
+    public static partial IntPtr ipfs_ffi_node_circuit_addrs(ulong handle);
+
     // --- Batch 3: negentropy sync + nostr hybrid routing (v0.6.7) -------------
 
     /// <summary>
