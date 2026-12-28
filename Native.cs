@@ -15,7 +15,7 @@ namespace Cipfs;
 ///   - unixfs_cat / block_get / pubsub_next uint8_t** buffers: free with
 ///     Native.TakeBuffer / ipfs_ffi_free_buffer.
 /// </summary>
-internal static unsafe partial class Native
+public static unsafe partial class Native
 {
     private const string Lib = "ipfs";
 
@@ -28,29 +28,29 @@ internal static unsafe partial class Native
 
     /// <summary>Static const char* — copy only, never free.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_last_error();
+    public static partial IntPtr ipfs_ffi_last_error();
 
     [LibraryImport(Lib)]
-    internal static partial void ipfs_ffi_free_string(IntPtr s);
+    public static partial void ipfs_ffi_free_string(IntPtr s);
 
     [LibraryImport(Lib)]
-    internal static partial void ipfs_ffi_free_buffer(IntPtr buf);
+    public static partial void ipfs_ffi_free_buffer(IntPtr buf);
 
     // --- version ---
 
     /// <summary>Static const char* — copy only, never free.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_version();
+    public static partial IntPtr ipfs_ffi_version();
 
     // --- repo initialization ---
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_init_repo(
+    public static partial long ipfs_ffi_init_repo(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repoPath);
 
     /// <summary>kubo's networked-init name; always initializes swarm-ready.</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_init_repo_networked(
+    public static partial long ipfs_ffi_init_repo_networked(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repoPath);
 
     /// <summary>
@@ -58,61 +58,61 @@ internal static unsafe partial class Native
     /// Addresses.Swarm, Bootstrap). 0 on success, -1 + last_error.
     /// </summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_init_repo_with_config(
+    public static partial long ipfs_ffi_init_repo_with_config(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repoPath,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string configJson);
 
     // --- node lifecycle ---
 
     [LibraryImport(Lib)]
-    internal static partial ulong ipfs_ffi_node_start(
+    public static partial ulong ipfs_ffi_node_start(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repoPath,
         byte online);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_node_stop(ulong handle);
+    public static partial long ipfs_ffi_node_stop(ulong handle);
 
     // --- node info (all malloc'd char*) ---
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_peer_id(ulong handle);
+    public static partial IntPtr ipfs_ffi_node_peer_id(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_listening_addrs(ulong handle);
+    public static partial IntPtr ipfs_ffi_node_listening_addrs(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_id(ulong handle);
+    public static partial IntPtr ipfs_ffi_node_id(ulong handle);
 
     /// <summary>JSON {"Strings":[api multiaddr]} — live bound addr or repo config.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_api_addrs(ulong handle);
+    public static partial IntPtr ipfs_ffi_node_api_addrs(ulong handle);
 
     // --- swarm ---
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_node_connect(
+    public static partial long ipfs_ffi_node_connect(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string addr);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_swarm_peers(ulong handle);
+    public static partial IntPtr ipfs_ffi_swarm_peers(ulong handle);
 
     // --- unixfs ---
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate void ProgressCb(nint imported, nint total, IntPtr userData);
+    public delegate void ProgressCb(nint imported, nint total, IntPtr userData);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_unixfs_add_bytes_with_progress(
+    public static partial IntPtr ipfs_ffi_unixfs_add_bytes_with_progress(
         ulong handle, byte* data, nint length, ProgressCb progressCb, IntPtr userData);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_unixfs_add_bytes(
+    public static partial IntPtr ipfs_ffi_unixfs_add_bytes(
         ulong handle, byte* data, nint length);
 
     /// <summary>0 on success; buffer freed via Native.TakeBuffer.</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_unixfs_cat(
+    public static partial long ipfs_ffi_unixfs_cat(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string cidStr,
         out IntPtr outBuf,
@@ -121,11 +121,11 @@ internal static unsafe partial class Native
     // --- block API ---
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_block_put(
+    public static partial IntPtr ipfs_ffi_block_put(
         ulong handle, byte* data, nint length);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_block_get(
+    public static partial long ipfs_ffi_block_get(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string cidStr,
         out IntPtr outBuf,
@@ -133,28 +133,28 @@ internal static unsafe partial class Native
 
     /// <summary>Block size in bytes, or -1 with last_error.</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_block_stat(
+    public static partial long ipfs_ffi_block_stat(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string cidStr);
 
     // --- nostr (all key material is 64-hex secp256k1) ---
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_generate_key();
+    public static partial IntPtr ipfs_ffi_nostr_generate_key();
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_get_public_key(
+    public static partial IntPtr ipfs_ffi_nostr_get_public_key(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string sk);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_event_sign(
+    public static partial IntPtr ipfs_ffi_nostr_event_sign(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string sk,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string content,
         int kind);
 
     /// <summary>Sign with tags attached; tags_json e.g. [["t","x"],["r","url"]].</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_note(
+    public static partial IntPtr ipfs_ffi_nostr_note(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string sk,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string content,
         int kind,
@@ -162,20 +162,20 @@ internal static unsafe partial class Native
 
     /// <summary>Publish signed event JSON to one relay. 0 ok / -1 fail.</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_relay_publish(
+    public static partial long ipfs_ffi_nostr_relay_publish(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string relayUrl,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string signedEventJson);
 
     /// <summary>NIP-04 (kind 4) / NIP-44 (kind 44). malloc'd ciphertext/plaintext.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_dm_encrypt(
+    public static partial IntPtr ipfs_ffi_nostr_dm_encrypt(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string skHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string peerHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string plaintext,
         long kind);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_dm_decrypt(
+    public static partial IntPtr ipfs_ffi_nostr_dm_decrypt(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string skHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string peerHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string payload,
@@ -183,67 +183,67 @@ internal static unsafe partial class Native
 
     /// <summary>Blocking REQ; JSON array string ("[]" if none), NULL on dial/write failure.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_relay_query(
+    public static partial IntPtr ipfs_ffi_nostr_relay_query(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string relayUrl,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string filterJson,
         long timeoutSecs);
 
     /// <summary>NIP-59: send returns signed kind-1059 wrap JSON for a kind-14 rumor.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_giftwrap_send(
+    public static partial IntPtr ipfs_ffi_nostr_giftwrap_send(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string skHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string toHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string text);
 
     /// <summary>Unwrap wrap JSON -> rumor JSON.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_giftwrap_recv(
+    public static partial IntPtr ipfs_ffi_nostr_giftwrap_recv(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string skHex,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string wrapJson);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_event_verify(
+    public static partial long ipfs_ffi_nostr_event_verify(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string eventJson);
 
     // --- git ---
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_git_clone(
+    public static partial long ipfs_ffi_git_clone(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string url,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
         byte bare);
 
     [LibraryImport(Lib)]
-    internal static partial ulong ipfs_ffi_git_open(
+    public static partial ulong ipfs_ffi_git_open(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string path);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_git_repo_head(ulong handle);
+    public static partial IntPtr ipfs_ffi_git_repo_head(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_git_repo_free(ulong handle);
+    public static partial long ipfs_ffi_git_repo_free(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_git_init(
+    public static partial long ipfs_ffi_git_init(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
         byte bare);
 
     // --- libp2p standalone host ---
 
     [LibraryImport(Lib)]
-    internal static partial ulong ipfs_ffi_libp2p_host_new();
+    public static partial ulong ipfs_ffi_libp2p_host_new();
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_libp2p_host_close(ulong handle);
+    public static partial long ipfs_ffi_libp2p_host_close(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_libp2p_host_peer_id(ulong handle);
+    public static partial IntPtr ipfs_ffi_libp2p_host_peer_id(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_libp2p_host_listening_addrs(ulong handle);
+    public static partial IntPtr ipfs_ffi_libp2p_host_listening_addrs(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_libp2p_host_connect(
+    public static partial long ipfs_ffi_libp2p_host_connect(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string addr);
 
@@ -251,7 +251,7 @@ internal static unsafe partial class Native
 
     /// <summary>0 on success, -1 with last_error.</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_pubsub_publish(
+    public static partial long ipfs_ffi_pubsub_publish(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string topic,
         byte* data,
@@ -259,55 +259,55 @@ internal static unsafe partial class Native
 
     /// <summary>Subscription handle (0 = error).</summary>
     [LibraryImport(Lib)]
-    internal static partial ulong ipfs_ffi_pubsub_subscribe(
+    public static partial ulong ipfs_ffi_pubsub_subscribe(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string topic);
 
     /// <summary>1 = delivered (*out malloc'd, *from_out malloc'd or NULL),
     /// 0 = timeout, -1 = error.</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_pubsub_next(
+    public static partial long ipfs_ffi_pubsub_next(
         ulong subHandle, long timeoutMs,
         out IntPtr outBuf, out nint outLen, out IntPtr fromOut);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_pubsub_unsubscribe(ulong subHandle);
+    public static partial long ipfs_ffi_pubsub_unsubscribe(ulong subHandle);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_pubsub_peers(
+    public static partial IntPtr ipfs_ffi_pubsub_peers(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string topic);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_pubsub_ls(ulong handle);
+    public static partial IntPtr ipfs_ffi_pubsub_ls(ulong handle);
 
     // --- serving ---
 
     /// <summary>Writable CoreAPI listener; NULL multiaddr -> repo config.
     /// Loopback-only unless IPFS_FFI_ALLOW_NON_LOOPBACK_API=1.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_start_api(
+    public static partial IntPtr ipfs_ffi_node_start_api(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string multiaddr);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_start_gateway(
+    public static partial IntPtr ipfs_ffi_node_start_gateway(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string multiaddr);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_node_add_static(
+    public static partial long ipfs_ffi_node_add_static(
         ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string prefix,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string dir);
 
     /// <summary>Drains the process-global v2 log ring; never NULL on success.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_get_logs();
+    public static partial IntPtr ipfs_ffi_get_logs();
 
     /// <summary>Process-global yamux payload byte totals. 1 on success.</summary>
     [LibraryImport(Lib)]
-    internal static partial int ipfs_ffi_bw_totals(out ulong totalIn, out ulong totalOut);
+    public static partial int ipfs_ffi_bw_totals(out ulong totalIn, out ulong totalOut);
 
     // --- commands ---
 
@@ -315,7 +315,7 @@ internal static unsafe partial class Native
     /// Returns the command's emitted body, malloc'd.</summary>
     /// <summary>argv is a NULL-terminated char** built by the caller; the body is a malloc'd char*.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_run_command_on_node(
+    public static partial IntPtr ipfs_ffi_run_command_on_node(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repoPath,
         ulong handle,
         int argc,
@@ -331,19 +331,19 @@ internal static unsafe partial class Native
     // --- Tier-2 surface (v0.6.7 batch 2) -------------------------------------
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_pin_add(ulong handle,
+    public static partial long ipfs_ffi_pin_add(ulong handle,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string cid_base58);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_relay_start(ulong handle);
+    public static partial long ipfs_ffi_nostr_relay_start(ulong handle);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_store_export(
+    public static partial long ipfs_ffi_nostr_store_export(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string output_car);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_store_import(
+    public static partial long ipfs_ffi_nostr_store_import(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string car_path);
 
@@ -352,7 +352,7 @@ internal static unsafe partial class Native
     /// IntPtr.Zero for none); out_ok/out_total are optional (null allowed).
     /// </summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_crawl(
+    public static partial long ipfs_ffi_nostr_crawl(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? repo_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? relays_file,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? shitlist_file,
@@ -360,13 +360,13 @@ internal static unsafe partial class Native
         IntPtr seeders, ref int out_ok, ref int out_total);
 
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_asmap_export(
+    public static partial long ipfs_ffi_asmap_export(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string csv_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? output_raw);
 
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_node_observed_addrs(ulong handle);
+    public static partial IntPtr ipfs_ffi_node_observed_addrs(ulong handle);
 
     // --- Batch 3: negentropy sync + nostr hybrid routing (v0.6.7) -------------
 
@@ -377,7 +377,7 @@ internal static unsafe partial class Native
     /// 0 ok, -1 failed (LastError).
     /// </summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_negsync(
+    public static partial long ipfs_ffi_nostr_negsync(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string relay_url,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string filter_json,
@@ -390,7 +390,7 @@ internal static unsafe partial class Native
     /// <summary>Announce a CID as a kind-30023 provider record on a relay.
     /// 0 ok, -1 failed (LastError).</summary>
     [LibraryImport(Lib)]
-    internal static partial long ipfs_ffi_nostr_announce_cid(
+    public static partial long ipfs_ffi_nostr_announce_cid(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string relay_url,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string cid,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string multiaddr,
@@ -399,7 +399,7 @@ internal static unsafe partial class Native
     /// <summary>Resolve a CID to its provider multiaddr (free-string), or
     /// IntPtr.Zero + LastError when no record is known.</summary>
     [LibraryImport(Lib)]
-    internal static partial IntPtr ipfs_ffi_nostr_resolve_cid(
+    public static partial IntPtr ipfs_ffi_nostr_resolve_cid(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string relay_url,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string cid);
 
