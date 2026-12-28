@@ -13,9 +13,9 @@ public static class NostrTests
     // (damus policy-blocks some exotic kinds with "blocked: ..." messages).
     private static readonly string[] RelayUrls =
     [
+        "wss://nostr-01.yakihonne.com",
         "wss://relay.damus.io",
         "wss://nostr.wine",
-        "wss://nostr-01.yakihonne.com",
         "wss://relay.primal.net",
     ];
 
@@ -195,6 +195,60 @@ public static class NostrTests
         string results = Native.TakeString(queryPtr);
         t.Check(results.Contains(relayEvId), "ipfs_ffi_nostr_relay_query",
             $"REQ result contains published event id {relayEvId}");
+
+        // --- 9. hybrid routing: announce + resolve a CID (best effort) -------
+        HybridRoutingRoundTrip(t, skA, chosen);
+    }
+
+    /// <summary>
+    /// Announce a CID as a kind-30023 provider record, then resolve it back to
+    /// its multiaddr. Network-dependent: SKIP (never FAIL) when no relay accepts
+    /// the announce or the resolve comes back empty. The negative path (resolve
+    /// an unknown CID) must always return NULL + an error, never crash.
+    /// </summary>
+    private static void HybridRoutingRoundTrip(TestRunner t, string skA, string relay)
+    {
+        string cid = "bafkq" + Guid.NewGuid().ToString("N").Replace("-", "");
+        string multiaddr = "/dns4/provider.example.com/tcp/443/p2p/" +
+                         Guid.NewGuid().ToString("N").Substring(0, 8);
+
+        long annRc = Native.ipfs_ffi_nostr_announce_cid(relay, cid, multiaddr, skA);
+        if (annRc != 0)
+        {
+            t.Skip("ipfs_ffi_nostr_announce_cid",
+                $"rc={annRc}: {Native.LastError()}");
+            t.Skip("ipfs_ffi_nostr_resolve_cid", "not attempted: announce failed");
+            return;
+        }
+        t.Check(true, "ipfs_ffi_nostr_announce_cid",
+            $"rc=0 — announced kind-30023 provider record for {cid[..12]}…");
+
+        // The relay may take a moment to index; retry a few times.
+        IntPtr resolved = IntPtr.Zero;
+        for (int attempt = 1; attempt <= 3 && resolved == IntPtr.Zero; attempt++)
+        {
+            resolved = Native.ipfs_ffi_nostr_resolve_cid(relay, cid);
+            if (resolved == IntPtr.Zero && attempt < 3)
+                Thread.Sleep(1000);
+        }
+        if (resolved == IntPtr.Zero)
+        {
+            t.Skip("ipfs_ffi_nostr_resolve_cid",
+                $"resolve returned NULL after 3 attempts: {Native.LastError()}");
+            return;
+        }
+        string ma = Native.TakeString(resolved);
+        t.Check(ma == multiaddr, "ipfs_ffi_nostr_resolve_cid",
+            $"resolved multiaddr matches announced ({ma})");
+
+        // Negative path: an unknown CID must fail gracefully (NULL + error).
+        IntPtr missing = Native.ipfs_ffi_nostr_resolve_cid(relay, "bafkqmissing000");
+        t.Check(missing == IntPtr.Zero, "ipfs_ffi_nostr_resolve_cid (negative)",
+            missing == IntPtr.Zero
+                ? $"unknown CID returned NULL: {Native.LastError()}"
+                : "unknown CID unexpectedly resolved");
+        if (missing != IntPtr.Zero)
+            Native.ipfs_ffi_free_string(missing);
     }
 
     // --- helpers ---------------------------------------------------------------

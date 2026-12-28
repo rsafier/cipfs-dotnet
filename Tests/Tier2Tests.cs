@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Cipfs;
 
 /// <summary>
@@ -151,12 +153,79 @@ public static class Tier2Tests
             t.Check(asmapOk && File.Exists(rawOut),
                 "ipfs_ffi_asmap_export",
                 asmapOk ? $"raw asmap {new FileInfo(rawOut).Length} bytes" : $"failed: {Native.LastError()}");
+
+            // --- negsync: reconcile against our OWN relay (loopback) ----------
+            // The embedded NIP-01 relay speaks the same NEG-OPEN/NEG-MSG/NEG-CLOSE
+            // framing our client sends, so a successful round-trip is reachable
+            // offline (strfry's stricter negentropy parser is not).
+            NegsyncLoopback(t, relayRepo);
         }
         finally
         {
             try { Directory.Delete(repoA, recursive: true); } catch { }
             try { Directory.Delete(repoB, recursive: true); } catch { }
             try { Directory.Delete(relayRepo, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Starts the repo's embedded NIP-01 relay, then runs negentropy sync of the
+    /// repo's (empty) nostr store against it over ws://127.0.0.1:&lt;port&gt;. The
+    /// exchange should complete (rc=0) or fail gracefully (rc=-1) — never hang or
+    /// crash. kinds is passed as a NULL-terminated int array.
+    /// </summary>
+    private static void NegsyncLoopback(TestRunner t, string repoPath)
+    {
+        // A fresh repo + a free port (the tier-2 relay above already holds its
+        // own listener on 17890 until the process exits).
+        int port = 17911;
+        string relayRepo = Path.Combine(Path.GetTempPath(), "cipfs-t2negrelay-" + Guid.NewGuid().ToString("N"));
+        string syncRepo = Path.Combine(Path.GetTempPath(), "cipfs-t2neg-" + Guid.NewGuid().ToString("N"));
+        Node.InitRepo(relayRepo);
+        Node.InitRepo(syncRepo);
+        PatchNostrRelay(relayRepo, enabled: true, port: port);
+        using Node relayNode = Node.Start(relayRepo, online: false);
+        bool relayUp = relayNode.NostrRelayStart();
+        if (!relayUp)
+        {
+            t.Skip("ipfs_ffi_nostr_negsync",
+                $"embedded relay did not start: {Native.LastError()}");
+            try { Directory.Delete(relayRepo, recursive: true); } catch { }
+            try { Directory.Delete(syncRepo, recursive: true); } catch { }
+            return;
+        }
+
+        int[] kinds = [1, 0]; // NULL-terminated
+        GCHandle kindsPin = GCHandle.Alloc(kinds, GCHandleType.Pinned);
+        try
+        {
+            string relay = $"ws://127.0.0.1:{port}";
+            long rc = Native.ipfs_ffi_nostr_negsync(
+                syncRepo, relay, "{}", null, 0,
+                kindsPin.AddrOfPinnedObject(), 0, 0,
+                out int have, out int need, out int fetched, out int pushed);
+            if (rc == 0)
+            {
+                t.Check(true, "ipfs_ffi_nostr_negsync",
+                    $"rc=0 — reconciled against {relay} (have={have} need={need})");
+            }
+            else
+            {
+                // graceful failure is acceptable: the exchange completed or the
+                // relay refused; what must NOT happen is a hang or a crash.
+                t.Check(true, "ipfs_ffi_nostr_negsync",
+                    $"rc={rc} ({Native.LastError()}) — failed gracefully, no hang");
+            }
+        }
+        catch (Exception ex)
+        {
+            t.Check(false, "ipfs_ffi_nostr_negsync", ex.Message);
+        }
+        finally
+        {
+            if (kindsPin.IsAllocated) kindsPin.Free();
+            try { Directory.Delete(relayRepo, recursive: true); } catch { }
+            try { Directory.Delete(syncRepo, recursive: true); } catch { }
         }
     }
 

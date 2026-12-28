@@ -368,6 +368,41 @@ internal static unsafe partial class Native
     [LibraryImport(Lib)]
     internal static partial IntPtr ipfs_ffi_node_observed_addrs(ulong handle);
 
+    // --- Batch 3: negentropy sync + nostr hybrid routing (v0.6.7) -------------
+
+    /// <summary>
+    /// Negentropy (strfry) set reconciliation between the repo's nostr store and
+    /// one relay. kinds is a NULL-terminated int array (IntPtr.Zero for none);
+    /// out_have/out_need/out_fetched/out_pushed are optional (null allowed).
+    /// 0 ok, -1 failed (LastError).
+    /// </summary>
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_nostr_negsync(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string repo_path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string relay_url,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string filter_json,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? author_hex,
+        long since, IntPtr kinds,
+        int fetch_missing, int push_local,
+        out int out_have, out int out_need,
+        out int out_fetched, out int out_pushed);
+
+    /// <summary>Announce a CID as a kind-30023 provider record on a relay.
+    /// 0 ok, -1 failed (LastError).</summary>
+    [LibraryImport(Lib)]
+    internal static partial long ipfs_ffi_nostr_announce_cid(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string relay_url,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string cid,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string multiaddr,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string seckey_hex);
+
+    /// <summary>Resolve a CID to its provider multiaddr (free-string), or
+    /// IntPtr.Zero + LastError when no record is known.</summary>
+    [LibraryImport(Lib)]
+    internal static partial IntPtr ipfs_ffi_nostr_resolve_cid(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string relay_url,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string cid);
+
     /// <summary>
     /// Marshal a string list to a NULL-terminated char** (IntPtr.Zero when
     /// null/empty). The table is pinned by the caller-scoped GHandle inside

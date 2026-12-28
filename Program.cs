@@ -68,5 +68,6 @@ static class AllSymbols
         "ipfs_ffi_nostr_store_export", "ipfs_ffi_nostr_store_import",
         "ipfs_ffi_nostr_crawl", "ipfs_ffi_asmap_export",
         "ipfs_ffi_node_observed_addrs",
+        "ipfs_ffi_nostr_negsync", "ipfs_ffi_nostr_announce_cid", "ipfs_ffi_nostr_resolve_cid",
     ];
 }

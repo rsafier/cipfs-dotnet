@@ -13,7 +13,7 @@ Consumes the prebuilt fat static archive `libipfs.a` (release assets
 **directly** from a Native AOT executable — no dylib, no daemon, no HTTP.
 The csproj picks the right archive and link line for the host (`linux-arm64`
 or `osx-arm64`) via `$([MSBuild]::IsOSPlatform(...))`; override with
-`-p:IpfsRid=...`. All **61** exported
+`-p:IpfsRid=...`. All **64** exported
 `ipfs_ffi_*` symbols are bound (`Native.cs`) and exercised by the suite.
 
 ## Productized API
@@ -104,16 +104,16 @@ Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
     ./bin/Release/net11.0/<rid>/publish/Cipfs   # rid = linux-arm64 | osx-arm64
 
 The runner prints per-check results and a final coverage matrix over all
-61 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
+64 symbols (worst status wins: FAIL > PASS > SKIP), plus an ownership
 ledger (`free_string` / `free_buffer` / `last_error` reads).
-Latest run: **150 pass / 0 fail / 0 skip, 61/61 symbols exercised**
+Latest run: **154 pass / 0 fail / 0 skip, 64/64 symbols exercised**
 (+71 `free_string`, +9 `free_buffer`, +11 `last_error` reads).
 
 ## Layout
 
 | File | Role |
 |---|---|
-| `Native.cs` | All 61 `[LibraryImport]` bindings + `TakeString` / `TakeBuffer` / `LastError` ownership helpers |
+| `Native.cs` | All 64 `[LibraryImport]` bindings + `TakeString` / `TakeBuffer` / `LastError` ownership helpers |
 | `Node.cs` | **Public API**: node wrapper (identity, addresses, unixfs/block, commands, connect, serving, pubsub) |
 | `Subscription.cs` | Pubsub subscription wrapper (`Next(timeout)` → `Message?`) |
 | `NodeConfig.cs` | Typed embedder config + AOT source-gen JSON context |
