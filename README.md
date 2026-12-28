@@ -9,7 +9,7 @@ drop-in surface over the fat static archive — in-process IPFS node,
 Nostr, libp2p host and git, no daemon, no HTTP.
 
 Consumes the prebuilt fat static archive `libipfs.a` (release assets
-`libipfs_0.6.8_linux_arm64.tar.gz` and `libipfs_0.6.8_darwin_arm64.tar.gz`)
+`libipfs_0.6.9_linux_arm64.tar.gz` and `libipfs_0.6.9_darwin_arm64.tar.gz`)
 **directly** from a Native AOT executable — no dylib, no daemon, no HTTP.
 The csproj picks the right archive and link line for the host (`linux-arm64`
 or `osx-arm64`) via `$([MSBuild]::IsOSPlatform(...))`; override with
@@ -170,6 +170,13 @@ Latest run: **154 pass / 0 fail / 0 skip, 64/64 symbols exercised**
   `"ipfs"` token**; `repo_path` is ignored.
 - **Relay dials are transient**: damus 503'd a ws upgrade once, then
   accepted; the REQ dial failed once and needed retries.
+- **strfry >=0.9.6 needs a 5-element NEG-OPEN**: the wire frame is
+  `["NEG-OPEN", subid, filter|filter-event-id, idSize, initial]` — a
+  4-element array is rejected with *"negentropy query missing elements"*
+  and `idSize` must be in `[8,32]`. We send `idSize = 32` (our negentropy
+  ids are 32 bytes). Older strfry / our embedded relay tolerate the extra
+  element; verified end-to-end against `wss://nostr-01.yakihonne.com`
+  (strfry 0.9.6-8): announce → negsync (rc=0) → resolve round-trips.
 - **stdout pollution is real**: node init prints through buffered C
   stdio and can surface *after* all .NET output at exit.
 - `ld` warns the archive was built for macOS 26 vs the SDK's 14.0
