@@ -196,6 +196,30 @@ public static class NostrTests
         t.Check(results.Contains(relayEvId), "ipfs_ffi_nostr_relay_query",
             $"REQ result contains published event id {relayEvId}");
 
+        // The same REQ with the filter passed as a NIP-01 array ([{...}]) must
+        // resolve to the same event — the client normalises the clause so a
+        // filter array is not double-wrapped (strfry rejects [[...]]).
+        {
+            string arrayFilter = "[{\"limit\":1,\"kinds\":[1],\"authors\":[\"" + pkA + "\"]}]";
+            IntPtr arrPtr = IntPtr.Zero;
+            for (int attempt = 1; attempt <= 3 && arrPtr == IntPtr.Zero; attempt++)
+            {
+                arrPtr = Native.ipfs_ffi_nostr_relay_query(chosen, arrayFilter, 10);
+                if (arrPtr == IntPtr.Zero && attempt < 3)
+                    Thread.Sleep(1000);
+            }
+            if (arrPtr == IntPtr.Zero)
+                t.Skip("ipfs_ffi_nostr_relay_query (array filter)",
+                    $"NULL after 3 attempts: {Native.LastError()}");
+            else
+            {
+                string arrResults = Native.TakeString(arrPtr);
+                t.Check(arrResults.Contains(relayEvId),
+                    "ipfs_ffi_nostr_relay_query (array filter normalised)",
+                    "array-wrapped filter resolves to the published event");
+            }
+        }
+
         // --- 9. hybrid routing: announce + resolve a CID (best effort) -------
         HybridRoutingRoundTrip(t, skA, chosen);
     }
