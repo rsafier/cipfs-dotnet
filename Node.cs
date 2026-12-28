@@ -374,4 +374,52 @@ public sealed unsafe class Node : IDisposable
     /// </summary>
     public static bool AsmapExport(string repoPath, string csvPath, string outputRaw) =>
         Native.ipfs_ffi_asmap_export(repoPath, csvPath, outputRaw) == 0;
+
+    /// <summary>Result of a negentropy reconciliation against one relay.</summary>
+    public readonly record struct NegSyncResult(int Have, int Need, int Fetched, int Pushed);
+
+    /// <summary>
+    /// Negentropy (strfry) set reconciliation between the repo's nostr store
+    /// and one relay. filterJson is a NIP-01 filter object ("{}" = everything);
+    /// authorHex/since/kinds narrow it (kinds null = all). fetchMissing pulls
+    /// the ids the relay has that we lack and stores them; pushLocal publishes
+    /// our extra events back. 0 ok.
+    /// </summary>
+    public static NegSyncResult NegSync(string repoPath, string relayUrl,
+        string filterJson = "{}", string? authorHex = null, long since = 0,
+        int[]? kinds = null, bool fetchMissing = true, bool pushLocal = true)
+    {
+        var (kp, kpin) = Native.PinIntArray(kinds);
+        try
+        {
+            long rc = Native.ipfs_ffi_nostr_negsync(
+                repoPath, relayUrl, filterJson, authorHex, since, kp,
+                fetchMissing ? 1 : 0, pushLocal ? 1 : 0,
+                out int have, out int need, out int fetched, out int pushed);
+            if (rc != 0) throw new IpfsException("ipfs_ffi_nostr_negsync", rc);
+            return new NegSyncResult(have, need, fetched, pushed);
+        }
+        finally { if (kpin.IsAllocated) kpin.Free(); }
+    }
+
+    /// <summary>
+    /// Announce a CID as a kind-30023 IPFS provider record on a nostr relay,
+    /// signed with the 64-hex secp256k1 privkey. 0 ok.
+    /// </summary>
+    public static void AnnounceCid(string relayUrl, string cid, string multiaddr, string seckeyHex)
+    {
+        long rc = Native.ipfs_ffi_nostr_announce_cid(relayUrl, cid, multiaddr, seckeyHex);
+        if (rc != 0) throw new IpfsException("ipfs_ffi_nostr_announce_cid", rc);
+    }
+
+    /// <summary>
+    /// Resolve a CID back to its provider multiaddr from a relay, or null when
+    /// no provider record is known.
+    /// </summary>
+    public static string? ResolveCid(string relayUrl, string cid)
+    {
+        IntPtr p = Native.ipfs_ffi_nostr_resolve_cid(relayUrl, cid);
+        if (p == IntPtr.Zero) { Native.LastError(); return null; }
+        return Native.TakeString(p);
+    }
 }

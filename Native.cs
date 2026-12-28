@@ -444,6 +444,16 @@ internal static unsafe partial class Native
         return (tablePin.AddrOfPinnedObject(), tablePin);
     }
 
+    /// <summary>Pin an int[] to a NULL-terminated int* (IntPtr.Zero when null/empty).</summary>
+    public static unsafe (IntPtr Pointer, GCHandle Pin) PinIntArray(int[]? items)
+    {
+        if (items == null || items.Length == 0) return (IntPtr.Zero, default);
+        int[] copy = new int[items.Length + 1];
+        Array.Copy(items, copy, items.Length);
+        var pin = GCHandle.Alloc(copy, GCHandleType.Pinned);
+        return (pin.AddrOfPinnedObject(), pin);
+    }
+
     private static byte[] NullTerminated(string s)
     {
         byte[] b = Encoding.UTF8.GetBytes(s);

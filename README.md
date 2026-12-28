@@ -9,7 +9,7 @@ drop-in surface over the fat static archive — in-process IPFS node,
 Nostr, libp2p host and git, no daemon, no HTTP.
 
 Consumes the prebuilt fat static archive `libipfs.a` (release assets
-`libipfs_0.6.9_linux_arm64.tar.gz` and `libipfs_0.6.9_darwin_arm64.tar.gz`)
+`libipfs_0.6.10_linux_arm64.tar.gz` and `libipfs_0.6.10_darwin_arm64.tar.gz`)
 **directly** from a Native AOT executable — no dylib, no daemon, no HTTP.
 The csproj picks the right archive and link line for the host (`linux-arm64`
 or `osx-arm64`) via `$([MSBuild]::IsOSPlatform(...))`; override with
