@@ -9,7 +9,7 @@ drop-in surface over the fat static archive — in-process IPFS node,
 Nostr, libp2p host and git, no daemon, no HTTP.
 
 Consumes the prebuilt fat static archive `libipfs.a` (release assets
-`libipfs_0.6.7_linux_arm64.tar.gz` and `libipfs_0.6.7_darwin_arm64.tar.gz`)
+`libipfs_0.6.8_linux_arm64.tar.gz` and `libipfs_0.6.8_darwin_arm64.tar.gz`)
 **directly** from a Native AOT executable — no dylib, no daemon, no HTTP.
 The csproj picks the right archive and link line for the host (`linux-arm64`
 or `osx-arm64`) via `$([MSBuild]::IsOSPlatform(...))`; override with
@@ -78,7 +78,7 @@ var (stored, total) = Node.NostrCrawl(repoPath, workers: 4);    // relay harvest
 Node.AsmapExport(repoPath, "prefixes.csv", "swarm.raw");        // kubo asmap raw block
 IReadOnlyList<string> seen = node.ObservedAddrs;                // DCUtR observedAddr
 
-Console.WriteLine(Diag.Version);              // "0.6.7" (static, never freed)
+Console.WriteLine(Diag.Version);              // C library version, e.g. "0.6.7" (static, never freed)
 ```
 
 ## The trio (Cipfs.csproj)
@@ -123,7 +123,7 @@ Latest run: **154 pass / 0 fail / 0 skip, 64/64 symbols exercised**
 | `Diag.cs` | Version / last_error / `bw_totals` / log drain |
 | `IpfsException.cs` | Failure type carrying symbol + rc + last_error |
 | `TestRunner.cs` | Section/Check/Skip framework + coverage matrix |
-| `Program.cs` | Orchestrator + `AllSymbols` (nm-verified against ffi.h v0.6.7) |
+| `Program.cs` | Orchestrator + `AllSymbols` (nm-verified against ffi.h) |
 | `Tests/NostrTests.cs` | Raw-binding nostr: sign/verify (+ tamper negative), DMs, gift-wrap, live relay publish/REQ |
 | `Tests/NodeTests.cs` | Raw-binding repo/node: 3× init variants, offline lifecycle, unixfs+block, progress cb, commands, logs |
 | `Tests/HostServingTests.cs` | Raw-binding host/serving/pubsub: HTTP API+gateway, wire gossipsub mesh on fixed ports 45111/45112 |

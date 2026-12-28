@@ -39,7 +39,7 @@ Console.WriteLine(t.Failed == 0
     : $"DONE — {t.Failed} check(s) FAILED.");
 return t.Failed == 0 ? 0 : 1;
 
-/// <summary>Every function exported by libipfs.a (nm-verified against ffi.h v0.6.7).</summary>
+/// <summary>Every function exported by libipfs.a (nm-verified against ffi.h).</summary>
 static class AllSymbols
 {
     public static readonly string[] Symbols =
