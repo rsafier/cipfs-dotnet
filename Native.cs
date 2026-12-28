@@ -205,6 +205,24 @@ public static unsafe partial class Native
     public static partial long ipfs_ffi_nostr_event_verify(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string eventJson);
 
+    /// <summary>PIP quorum check: seal JSON + JSON array of attestation events
+    /// (+ optional JSON array of member pubkeys, null = no membership check)
+    /// -> malloc'd result JSON.</summary>
+    [LibraryImport(Lib)]
+    public static partial IntPtr ipfs_ffi_nostr_pip_seal_verify(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string sealJson,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string attestEventsJson,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string? membersJson,
+        int quorum);
+
+    /// <summary>PIP membership join (kind 39082): members_json is a JSON array
+    /// of 64-hex pubkeys; returns the signed event JSON.</summary>
+    [LibraryImport(Lib)]
+    public static partial IntPtr ipfs_ffi_nostr_pip_join(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string sk,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string rootId,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string membersJson);
+
     // --- git ---
 
     [LibraryImport(Lib)]

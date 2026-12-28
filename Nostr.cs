@@ -32,6 +32,19 @@ public static class Nostr
     public static bool VerifyEvent(string eventJson) =>
         Native.ipfs_ffi_nostr_event_verify(eventJson) == 1;
 
+    /// <summary>Verifies a PIP seal (kind 39081) against a JSON array of attestation
+    /// events. membersJson: JSON array of 64-hex pubkeys or null to skip the
+    /// membership check. Returns the native result JSON
+    /// {"valid","attest_count","distinct","quorum","satisfied","seal_pubkey","reason"}.</summary>
+    public static string PipSealVerify(string sealJson, string attestEventsJson, string? membersJson, int quorum) =>
+        Take("ipfs_ffi_nostr_pip_seal_verify",
+            Native.ipfs_ffi_nostr_pip_seal_verify(sealJson, attestEventsJson, membersJson, quorum));
+
+    /// <summary>Signs a PIP membership join (kind 39082) listing the member set
+    /// for rootId; returns the signed event JSON.</summary>
+    public static string PipJoin(string sk, string rootId, string membersJson) =>
+        Take("ipfs_ffi_nostr_pip_join", Native.ipfs_ffi_nostr_pip_join(sk, rootId, membersJson));
+
     public static string DmEncrypt(string secretKeyHex, string peerHex, string plaintext, DmKind kind) =>
         Take("ipfs_ffi_nostr_dm_encrypt",
             Native.ipfs_ffi_nostr_dm_encrypt(secretKeyHex, peerHex, plaintext, (long)kind));
