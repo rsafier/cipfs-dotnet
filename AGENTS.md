@@ -142,6 +142,16 @@ vendoring `native/` themselves.
 - `run_command_on_node` argv carries the command WITHOUT the leading `"ipfs"`
   token; `repo_path` is ignored.
 - Relay dials are transient (damus 503s a ws upgrade, then accepts); retry.
+- **strfry >=0.9.6 negentropy needs a 5-element NEG-OPEN**: the frame is
+  `["NEG-OPEN", subid, filter|filter-event-id, idSize, initial]`. A 4-element
+  array is rejected with *"negentropy query missing elements"*; `idSize`
+  (`arr[3]`) must be in `[8,32]` or *"idSize out of range"*. We send `idSize=32`
+  (negentropy ids are 32 bytes), so the same client drives both our embedded
+  relay (`nip01.c` skips the filter subtree, so it tolerates the extra element)
+  and live strfry. Verified against `wss://nostr-01.yakihonne.com`
+  (strfry 0.9.6-8-g013d611): announce → negsync (rc=0) → resolve round-trips.
+  Source of truth: `strfry/src/apps/relay/RelayIngester.cpp`
+  `ingesterProcessNegentropy` (commit 013d611).
 - `-Wl,--no-as-needed` is required on the Linux link line: the shared deps sit
   before `libipfs.a` and GNU ld's as-needed default would drop them.
 - BoringSSL is merged INTO `libipfs.a` — no `-lssl`/`-lcrypto`.
